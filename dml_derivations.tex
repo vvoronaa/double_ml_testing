@@ -1,0 +1,81 @@
+\documentclass[a4paper,12pt]{article}
+
+%%%%%%%% CREATE DOCUMENT STRUCTURE %%%%%%%%
+%% Language and font encodings
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{csquotes}  % add this line
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\title{dml derivations}
+\author{tina fog}
+\date{June 2026}
+
+\begin{document}
+
+\section{Introduction}
+Here I rewrite the results from a paper "Double/debiased machine learning for treatment and structural parameters" by Chernozhukov et al. (2018) with my own words. After that, I implement these derivations in Python, apply models on the simulated data to verify the correctness, and then apply models to the real world datasets. This should be viewed as purely my understanding of the research results and applications of them, this shouldn't be viewed as a scientific work by any means. 
+
+\section{Why do we care and what do we get?}
+When we try to perform causal inference with datasets, there is often an issue with having lots of parameters in the model we "do not care for", but have to include nonetheless (nuisance controls). In the classical OLS model we have a very strong result from Frisch–Waugh–Lovell (FWL) theorem that shows that the following models are identical in regard to estimating $\hat{\beta_1}$ (the models themselves are not identical, but estimators $\hat{\beta_1}$ are):
+\begin{align*}
+\text{Full regression:} \qquad
+y &= D{\beta}_1 + X{\beta}_2 + {e}
+\\[1em]
+\text{FWL residual regression:} \qquad
+\tilde{y} &= \tilde{D}{\beta}_1
+\\[1em]
+\text{where} \qquad
+\tilde{y} &= y - P_{X}y,
+\\
+\tilde{D} &= D - P_{X}D,
+\\
+P_{X} &= X(X^{\prime}X)^{-1}X^{\prime}.
+\end{align*}
+
+\noindent The issue with OLS arises when conditional expectation of $y$ given $X$ is nonlinear. Chernozhukov et al. (2018) then show that we can use a slightly different residual form: 
+\[
+\tilde{y^*} = y - \hat{g}(X), \quad \tilde{X}^* = D - \hat{\ell}(X)
+\]
+where $\hat{\ell}(X) = \hat{\mathbb{E}}[D | X]$ and $\hat{g}(X) = \hat{\mathbb{E}}[y | X]$ are found using ML models. The choice of machine learning method in DML should match how the nuisance function is likely to behave: use sparse methods when only a few variables matter, tree-based methods when the relationship is nonlinear with splits or interactions, neural networks when the structure is more complex, and ensembles when we are unsure which approximation works best. The final estimator we obtain by
+\[
+\check{\beta}_1
+=
+\left((\tilde{D}^*)'(\tilde{D}^*)\right)^{-1}
+(\tilde{D}^*)'\tilde{y}^*.
+\]
+is asymptotically consistent when using a k-fold cross prediction for finding $\hat{g}(X)$ and $\hat{\ell}(X)$. In particular, cross-fitting removes overfitting bias, and together with suitable convergence rates of the nuisance estimators the estimator is root-n consistent and asymptotically normal. Note that the paper goes beyond that and gives a more general statement on consistency of $\check{\beta}_1$ for any final model, not only the linear one like described here.
+
+\section{Standard errors}
+Since the final step is an OLS regression of $\tilde y^*$ on $\tilde D^*$, the
+estimator's variance is the usual heteroskedasticity robust form:
+\[
+\widehat{\mathrm{Var}}(\check\beta_1)
+=\frac{\sum_i (\tilde D_i^*)^2\,\hat e_i^2}{\left(\sum_i (\tilde D_i^*)^2\right)^2},
+\qquad \hat e_i = \tilde y_i^* - \check\beta_1\,\tilde D_i^*,
+\]
+with $\mathrm{SE}(\check\beta_1)=\sqrt{\widehat{\mathrm{Var}}(\check\beta_1)}$ and a
+95\% interval $\check\beta_1 \pm 1.96\,\mathrm{SE}(\check\beta_1)$. Cross-fitting
+lets us ignore the estimation noise in the nuisance functions asymptotically, so
+treating the residuals as data is justified.
+
+\section{CATE Estimation with DML}
+To estimate treatment effect heterogeneity or Conditional Average Treatment Effect (CATE), we need to change the final model a bit and add an interaction effect:
+\[
+\tilde{y}^* = \tilde{D}^*{\beta}_1 + X\tilde{D}^*\beta_2 + e
+\]
+This way we can track how the treatment effects differ among individuals. 
+
+\section{The procedure}
+Having all the formulas we need, we can outline an algorithm that we can use to make our code:
+\begin{enumerate}
+    \item Identify the treatment variable $D$ and nuisance controls $X$;
+    \item Choose the ML model and estimate  $\hat{\ell}(X) = \hat{\mathbb{E}}[D | X]$ and $\hat{g}(X) = \hat{\mathbb{E}}[y | X]$ with k-fold cross fitting, then find corresponding residuals;
+    \item Fit the final OLS model with residuals we found (additionally between ATE and CATE).
+\end{enumerate}
+
+\noindent This is it. I do not aim to do science here or uncover some hidden truths, I just offer here to follow my thought process in learning about the topic and implementing the model in code. Here is the link to the paper I mention a lot: \href{https://academic.oup.com/ectj/article/21/1/C1/5056401}{Click here}
+\end{document}
