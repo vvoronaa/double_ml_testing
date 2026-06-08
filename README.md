@@ -24,9 +24,9 @@ $$
 
 and
 
-$
+$$
 \mathbb{E}[D \mid X],
-$
+$$
 
 then works with the residuals. Second, it uses cross-fitting, so the residuals are always computed out of sample. This is what makes the final estimate less sensitive to errors in the nuisance models.
 
