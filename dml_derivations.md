@@ -116,12 +116,12 @@ Having all the formulas we need, we can outline an algorithm that we can use to 
 1. Identify the treatment variable $D$ and nuisance controls $X$.
 2. Choose the machine learning model and estimate  
    $\hat{\ell}(X) = \widehat{\mathbb{E}}[D \mid X]$ and  
-   $\hat{g}(X) = \widehat{\mathbb{E}}[y \mid X]$  
+   $\hat{g}(X) = \widehat{\mathbb{E}}[y \mid X] $  
    with k-fold cross-fitting, then find the corresponding residuals.
 3. Fit the final OLS model with the residuals we found, depending on whether we are estimating ATE or CATE.
 
 This is it. I do not aim to do science here or uncover hidden truths. I just offer here to follow my thought process in learning about the topic and implementing the model in code.
 
-##Reference:
+## Reference:
 
 Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W., & Robins, J. (2018). Double/Debiased Machine Learning for Treatment and Structural Parameters. The Econometrics Journal, 21(1), C1–C68.
